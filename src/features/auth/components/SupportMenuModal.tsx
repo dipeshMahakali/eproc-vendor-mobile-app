@@ -10,12 +10,13 @@ import {
 } from 'react-native';
 
 import { AppDivider, AppIcon, AppText } from '@/components/ui';
+import { openPolicyPage, type PolicyKey } from '@/features/auth/utils/policies';
 import { colors, radius, spacing } from '@/theme';
 
 export interface SupportMenuModalProps {
   visible: boolean;
   onClose: () => void;
-  onSelectPolicy?: (policy: 'privacy' | 'terms' | 'refund') => void;
+  onSelectPolicy?: (policy: PolicyKey) => void;
 }
 
 export function SupportMenuModal({
@@ -56,8 +57,26 @@ export function SupportMenuModal({
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const handlePolicyPress = (policy: PolicyKey) => {
+    onClose();
+    if (onSelectPolicy) {
+      onSelectPolicy(policy);
+      return;
+    }
+    void openPolicyPage(policy);
+  };
+
+  return () => window.removeEventListener('keydown', handleKeyDown);
   }, [visible, onClose]);
+
+  const handlePolicyPress = (policy: PolicyKey) => {
+    onClose();
+    if (onSelectPolicy) {
+      onSelectPolicy(policy);
+      return;
+    }
+    void openPolicyPage(policy);
+  };
 
   return (
     <Modal
@@ -110,10 +129,7 @@ export function SupportMenuModal({
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                onSelectPolicy?.('privacy');
-              }}
+              onPress={() => handlePolicyPress('privacy')}
               style={styles.menuItem}
             >
               <AppIcon name="shield-checkmark-outline" size={17} color="textPrimary" />
@@ -124,10 +140,7 @@ export function SupportMenuModal({
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                onSelectPolicy?.('terms');
-              }}
+              onPress={() => handlePolicyPress('terms')}
               style={styles.menuItem}
             >
               <AppIcon name="document-text-outline" size={17} color="textPrimary" />
@@ -138,10 +151,7 @@ export function SupportMenuModal({
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                onClose();
-                onSelectPolicy?.('refund');
-              }}
+              onPress={() => handlePolicyPress('refund')}
               style={styles.menuItem}
             >
               <AppIcon name="refresh-outline" size={17} color="textPrimary" />

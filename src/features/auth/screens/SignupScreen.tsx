@@ -21,6 +21,7 @@ import { AuthHeader } from '@/features/auth/components/AuthHeader';
 import { OtpVerificationStep } from '@/features/auth/components/OtpVerificationStep';
 import { PasswordInput } from '@/features/auth/components/PasswordInput';
 import { SupportMenuModal } from '@/features/auth/components/SupportMenuModal';
+import { openPolicyPage } from '@/features/auth/utils/policies';
 import {
   useRegisterMutation,
   useResendEmailOtpMutation,
@@ -333,7 +334,9 @@ export function SignupScreen() {
                             </AppText>
                             <Pressable
                               accessibilityRole="link"
-                              onPress={() => setMenuVisible(true)}
+                              onPress={() => {
+                                void openPolicyPage('terms');
+                              }}
                             >
                               <AppText
                                 variant="label"
