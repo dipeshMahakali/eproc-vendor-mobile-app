@@ -1,0 +1,178 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { Platform } from 'react-native';
+
+import { setUnauthorizedHandler } from '@/services/api/client';
+import { secureStorage } from '@/services/storage/secure-storage';
+
+import { authApi } from '../api/auth.api';
+import type {
+  LoginPayload,
+  RegisterPayload,
+  ResendOtpPayload,
+  SendLoginOtpPayload,
+  VendorUser,
+  VerifyEmailOtpPayload,
+} from '../types/auth.types';
+
+interface AuthContextValue {
+  user: VendorUser | null;
+  isAuthenticated: boolean;
+  isHydrated: boolean;
+  setSession: (token: string, user: VendorUser) => Promise<void>;
+  clearSession: () => Promise<void>;
+  refreshUser: () => Promise<VendorUser | null>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState<VendorUser | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  const clearSession = useCallback(async () => {
+    await secureStorage.clearAuthToken();
+    setUser(null);
+    queryClient.clear();
+  }, [queryClient]);
+
+  const setSession = useCallback(
+    async (token: string, nextUser: VendorUser) => {
+      await secureStorage.setAuthToken(token);
+      setUser(nextUser);
+      queryClient.setQueryData(['auth', 'me'], nextUser);
+    },
+    [queryClient]
+  );
+
+  const refreshUser = useCallback(async (): Promise<VendorUser | null> => {
+    try {
+      const { user: fetchedUser } = await authApi.me();
+      setUser(fetchedUser);
+      queryClient.setQueryData(['auth', 'me'], fetchedUser);
+      return fetchedUser;
+    } catch {
+      await clearSession();
+      return null;
+    }
+  }, [clearSession, queryClient]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(clearSession);
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
+
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      try {
+        const token = await secureStorage.getAuthToken();
+        if (!token) {
+          return;
+        }
+        const { user: fetchedUser } = await authApi.me();
+        if (active) {
+          setUser(fetchedUser);
+          queryClient.setQueryData(['auth', 'me'], fetchedUser);
+        }
+      } catch {
+        await secureStorage.clearAuthToken();
+        if (active) {
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setIsHydrated(true);
+        }
+      }
+    };
+
+    void hydrate();
+    return () => {
+      active = false;
+    };
+  }, [queryClient]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isHydrated,
+      setSession,
+      clearSession,
+      refreshUser,
+    }),
+    [user, isHydrated, setSession, clearSession, refreshUser]
+  );
+
+  return React.createElement(AuthContext.Provider, { value }, children);
+}
+
+export function useSession(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useSession must be used within AuthProvider.');
+  }
+  return ctx;
+}
+
+export function useSendLoginOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: SendLoginOtpPayload) => authApi.sendLoginOtp(payload),
+  });
+}
+
+export function useLoginMutation() {
+  const { setSession } = useSession();
+
+  return useMutation({
+    mutationFn: (payload: Omit<LoginPayload, 'device_name'>) =>
+      authApi.login({
+        ...payload,
+        device_name: `eproc-mobile-${Platform.OS}`,
+      }),
+    onSuccess: async (data) => {
+      await setSession(data.token, data.user);
+    },
+  });
+}
+
+export function useRegisterMutation() {
+  return useMutation({
+    mutationFn: (payload: RegisterPayload) => authApi.register(payload),
+  });
+}
+
+export function useVerifyEmailOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: VerifyEmailOtpPayload) => authApi.verifyEmailOtp(payload),
+  });
+}
+
+export function useResendEmailOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: ResendOtpPayload) => authApi.resendEmailOtp(payload),
+  });
+}
+
+export function useLogoutMutation() {
+  const { clearSession } = useSession();
+
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await authApi.logout();
+      } finally {
+        await clearSession();
+      }
+    },
+  });
+}
