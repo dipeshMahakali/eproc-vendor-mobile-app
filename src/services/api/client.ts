@@ -16,6 +16,17 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): voi
 interface LaravelErrorPayload {
   message?: string;
   errors?: ValidationErrors | Record<string, unknown>;
+  data?: Record<string, unknown>;
+}
+
+function getRecordValue(
+  source: unknown,
+  key: string
+): unknown {
+  if (source && typeof source === 'object' && !Array.isArray(source)) {
+    return (source as Record<string, unknown>)[key];
+  }
+  return undefined;
 }
 
 export function normalizeApiError(error: unknown): ApiError {
@@ -25,16 +36,20 @@ export function normalizeApiError(error: unknown): ApiError {
     const payload = axiosError.response?.data;
     const retryAfterHeader = axiosError.response?.headers?.['retry-after'];
     const payloadRetryAfter =
-      payload?.errors &&
-      typeof payload.errors === 'object' &&
-      !Array.isArray(payload.errors) &&
-      typeof (payload.errors as Record<string, unknown>).retry_after === 'number'
-        ? ((payload.errors as Record<string, unknown>).retry_after as number)
-        : undefined;
+      getRecordValue(payload?.data, 'retry_after') ??
+      getRecordValue(payload?.errors, 'retry_after');
 
     const retryAfter =
-      payloadRetryAfter ??
-      (retryAfterHeader ? Number(retryAfterHeader) || undefined : undefined);
+      typeof payloadRetryAfter === 'number'
+        ? payloadRetryAfter
+        : retryAfterHeader
+          ? Number(retryAfterHeader) || undefined
+          : undefined;
+
+    const isFakeEmail = Boolean(
+      getRecordValue(payload?.data, 'is_fake_email') ??
+        getRecordValue(payload?.errors, 'is_fake_email')
+    );
 
     let message =
       payload?.message ||
@@ -50,7 +65,9 @@ export function normalizeApiError(error: unknown): ApiError {
       status,
       code: axiosError.code,
       errors: payload?.errors,
+      data: payload?.data,
       retryAfter,
+      isFakeEmail: isFakeEmail || undefined,
     };
   }
 

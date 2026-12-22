@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -31,6 +32,11 @@ export default function VendorHomeRoute() {
 
         <View style={styles.actions}>
           <AppButton
+            title="Reset Active Session"
+            variant="outline"
+            onPress={() => router.push('/(app)/reset-session')}
+          />
+          <AppButton
             title="Sign Out"
             variant="outline"
             loading={logoutMutation.isPending}
@@ -61,5 +67,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     marginTop: spacing.xl,
+    gap: spacing.sm,
   },
 });

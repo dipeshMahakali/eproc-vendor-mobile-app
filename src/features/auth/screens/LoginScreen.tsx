@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -32,6 +32,7 @@ const SLIDE_EASING = Easing.bezier(0.22, 1, 0.36, 1);
 const SLIDE_DURATION_MS = 300;
 
 export function LoginScreen() {
+  const params = useLocalSearchParams<{ notice?: string }>();
   const [step, setStep] = useState<1 | 2>(1);
   const [cardWidth, setCardWidth] = useState(0);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -52,6 +53,7 @@ export function LoginScreen() {
   const {
     control,
     handleSubmit,
+    getValues,
     formState: { isValid },
   } = useForm<CredentialsFormValues>({
     resolver: zodResolver(credentialsSchema),
@@ -143,6 +145,21 @@ export function LoginScreen() {
     }
   };
 
+  const showSessionResetNotice = params.notice === 'session_reset' && !step1Error;
+  const isSessionConflictError = Boolean(
+    step1Error &&
+      (step1Error.toLowerCase().includes('already logged in') ||
+        step1Error.toLowerCase().includes('active session'))
+  );
+
+  const navigateToResetSession = () => {
+    const currentEmail = getValues('email').trim();
+    router.push({
+      pathname: '/(auth)/reset-session',
+      params: currentEmail ? { login: currentEmail } : undefined,
+    });
+  };
+
   return (
     <AppScreen>
       <View pointerEvents="none" style={styles.brandAccentContainer}>
@@ -202,12 +219,38 @@ export function LoginScreen() {
                   </AppText>
                 </View>
 
+                {showSessionResetNotice ? (
+                  <View style={styles.successBanner}>
+                    <AppIcon name="checkmark-circle-outline" size={16} color="success" />
+                    <AppText variant="caption" color="success" style={styles.errorBannerText}>
+                      Session and active tokens reset successfully.
+                    </AppText>
+                  </View>
+                ) : null}
+
                 {step1Error ? (
                   <View style={styles.errorBanner}>
                     <AppIcon name="alert-circle-outline" size={16} color="error" />
-                    <AppText variant="caption" color="error" style={styles.errorBannerText}>
-                      {step1Error}
-                    </AppText>
+                    <View style={styles.errorBannerContent}>
+                      <AppText variant="caption" color="error">
+                        {step1Error}
+                      </AppText>
+                      {isSessionConflictError ? (
+                        <Pressable
+                          accessibilityRole="link"
+                          onPress={navigateToResetSession}
+                          style={styles.inlineResetAction}
+                        >
+                          <AppText
+                            variant="caption"
+                            color="primary"
+                            style={styles.underlineLink}
+                          >
+                            Reset Active Session
+                          </AppText>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
                 ) : null}
 
@@ -300,7 +343,10 @@ export function LoginScreen() {
                 </FormActions>
 
                 <View style={styles.linksRow}>
-                  <Pressable accessibilityRole="link">
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() => router.push('/(auth)/forgot-password')}
+                  >
                     <AppText
                       variant="caption"
                       color="textSecondary"
@@ -314,6 +360,21 @@ export function LoginScreen() {
                     •
                   </AppText>
 
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={navigateToResetSession}
+                  >
+                    <AppText
+                      variant="caption"
+                      color="textSecondary"
+                      style={styles.underlineLink}
+                    >
+                      Reset Active Session
+                    </AppText>
+                  </Pressable>
+                </View>
+
+                <View style={styles.signupRow}>
                   <Pressable
                     accessibilityRole="link"
                     onPress={() => router.push('/(auth)/signup')}
@@ -453,9 +514,19 @@ const styles = StyleSheet.create({
   stepSubtitle: {
     marginTop: spacing.xs,
   },
-  errorBanner: {
+  successBanner: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs + 2,
+    backgroundColor: colors.successLight,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: spacing.xs + 2,
     backgroundColor: colors.errorLight,
     borderRadius: radius.md,
@@ -463,8 +534,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     marginBottom: spacing.md,
   },
+  errorBannerContent: {
+    flex: 1,
+    gap: spacing.xs,
+  },
   errorBannerText: {
     flex: 1,
+  },
+  inlineResetAction: {
+    alignSelf: 'flex-start',
   },
   fields: {
     gap: spacing.md,
@@ -488,5 +566,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.xs + 2,
+  },
+  signupRow: {
+    marginTop: spacing.sm,
+    alignItems: 'center',
   },
 });

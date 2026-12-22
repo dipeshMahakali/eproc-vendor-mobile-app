@@ -18,6 +18,7 @@ export interface OtpVerificationStepProps {
   initialSeconds?: number;
   loading?: boolean;
   externalError?: string;
+  otpResetKey?: number;
 }
 
 const DEFAULT_CTA_BY_PURPOSE: Record<OtpPurpose, string> = {
@@ -45,6 +46,7 @@ export function OtpVerificationStep({
   initialSeconds = 120,
   loading = false,
   externalError,
+  otpResetKey = 0,
 }: OtpVerificationStepProps) {
   const [otp, setOtp] = useState('');
   const [localError, setLocalError] = useState<string | undefined>(undefined);
@@ -63,6 +65,12 @@ export function OtpVerificationStep({
       setLocalError(undefined);
     }
   }, [isActive, initialSeconds]);
+
+  useEffect(() => {
+    if (otpResetKey > 0) {
+      setOtp('');
+    }
+  }, [otpResetKey]);
 
   useEffect(() => {
     if (!isActive || secondsLeft <= 0) {

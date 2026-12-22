@@ -18,7 +18,9 @@ export interface ApiError {
   status: number | null;
   code?: string;
   errors?: ValidationErrors | Record<string, unknown>;
+  data?: Record<string, unknown>;
   retryAfter?: number;
+  isFakeEmail?: boolean;
 }
 
 export interface PaginationMeta {

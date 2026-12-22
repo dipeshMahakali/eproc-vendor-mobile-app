@@ -17,9 +17,13 @@ import type {
   LoginPayload,
   RegisterPayload,
   ResendOtpPayload,
+  ResetPasswordPayload,
+  ResetSessionPayload,
   SendLoginOtpPayload,
+  SendPasswordResetOtpPayload,
   VendorUser,
   VerifyEmailOtpPayload,
+  VerifyPasswordResetOtpPayload,
 } from '../types/auth.types';
 
 interface AuthContextValue {
@@ -173,6 +177,42 @@ export function useLogoutMutation() {
       } finally {
         await clearSession();
       }
+    },
+  });
+}
+
+export function useSendPasswordResetOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: SendPasswordResetOtpPayload) =>
+      authApi.sendPasswordResetOtp(payload),
+  });
+}
+
+export function useVerifyPasswordResetOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: VerifyPasswordResetOtpPayload) =>
+      authApi.verifyPasswordResetOtp(payload),
+  });
+}
+
+export function useResetPasswordMutation() {
+  const { clearSession } = useSession();
+
+  return useMutation({
+    mutationFn: (payload: ResetPasswordPayload) => authApi.resetPassword(payload),
+    onSuccess: async () => {
+      await clearSession();
+    },
+  });
+}
+
+export function useResetSessionMutation() {
+  const { clearSession } = useSession();
+
+  return useMutation({
+    mutationFn: (payload: ResetSessionPayload) => authApi.resetSession(payload),
+    onSuccess: async () => {
+      await clearSession();
     },
   });
 }

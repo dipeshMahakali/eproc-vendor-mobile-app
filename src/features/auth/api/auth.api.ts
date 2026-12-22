@@ -11,10 +11,17 @@ import type {
   RegisterResponse,
   ResendOtpPayload,
   ResendOtpResponse,
+  ResetPasswordPayload,
+  ResetSessionPayload,
+  ResetSessionResponse,
   SendLoginOtpPayload,
   SendLoginOtpResponse,
+  SendPasswordResetOtpPayload,
+  SendPasswordResetOtpResponse,
   VerifyEmailOtpPayload,
   VerifyEmailOtpResponse,
+  VerifyPasswordResetOtpPayload,
+  VerifyPasswordResetOtpResponse,
 } from '../types/auth.types';
 
 export const authApi = {
@@ -72,5 +79,41 @@ export const authApi = {
 
   async logout(): Promise<void> {
     await apiClient.post<ApiResponse<null>>(endpoints.vendor.logout);
+  },
+
+  async sendPasswordResetOtp(
+    payload: SendPasswordResetOtpPayload
+  ): Promise<SendPasswordResetOtpResponse> {
+    const response = await apiClient.post<ApiResponse<SendPasswordResetOtpResponse>>(
+      endpoints.vendor.resetPasswordSendOtp,
+      payload
+    );
+    return response.data.data;
+  },
+
+  async verifyPasswordResetOtp(
+    payload: VerifyPasswordResetOtpPayload
+  ): Promise<VerifyPasswordResetOtpResponse> {
+    const response = await apiClient.post<ApiResponse<VerifyPasswordResetOtpResponse>>(
+      endpoints.vendor.resetPasswordVerifyOtp,
+      payload
+    );
+    return response.data.data;
+  },
+
+  async resetPassword(payload: ResetPasswordPayload): Promise<string> {
+    const response = await apiClient.post<ApiResponse<null>>(
+      endpoints.vendor.resetPassword,
+      payload
+    );
+    return response.data.message || 'Password reset successfully.';
+  },
+
+  async resetSession(payload: ResetSessionPayload): Promise<ResetSessionResponse> {
+    const response = await apiClient.post<ApiResponse<ResetSessionResponse>>(
+      endpoints.vendor.resetSession,
+      payload
+    );
+    return response.data.data;
   },
 } as const;

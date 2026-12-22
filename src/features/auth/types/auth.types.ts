@@ -108,3 +108,56 @@ export interface CheckEmailResponse {
 export interface MeResponse {
   user: VendorUser;
 }
+
+export interface SendPasswordResetOtpPayload {
+  login: string;
+  vendor_code?: string;
+  new_email?: string;
+}
+
+export interface SendPasswordResetOtpResponse {
+  email: string;
+  masked_email: string;
+  expires_in: number;
+}
+
+export interface VerifyPasswordResetOtpPayload {
+  login: string;
+  otp: string;
+}
+
+export interface VerifyPasswordResetOtpResponse {
+  verified: boolean;
+}
+
+export interface ResetPasswordPayload {
+  login: string;
+  otp: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export interface ResetSessionPayload {
+  login: string;
+  password: string;
+}
+
+export interface ResetSessionResponse {
+  revoked_tokens: number;
+}
+
+export interface ForgotPasswordStep1FormValues {
+  login: string;
+  vendor_code: string;
+  new_email: string;
+}
+
+export interface ResetPasswordStep3FormValues {
+  password: string;
+  password_confirmation: string;
+}
+
+export interface ResetSessionFormValues {
+  login: string;
+  password: string;
+}
