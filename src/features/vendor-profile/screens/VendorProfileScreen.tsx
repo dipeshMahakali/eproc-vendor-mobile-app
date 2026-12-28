@@ -518,7 +518,14 @@ export function VendorProfileScreen() {
                 style={styles.flexBtn}
               />
             ) : (
-              <View style={styles.flexBtn} />
+              <AppButton
+                title="Save Draft"
+                variant="secondary"
+                fullWidth={false}
+                loading={submitProfile.isPending && isDraftSaving}
+                onPress={handleSaveDraft}
+                style={styles.flexBtn}
+              />
             )}
 
             {currentStep < maxStep ? (
@@ -545,12 +552,14 @@ export function VendorProfileScreen() {
             )}
           </View>
 
-          <AppButton
-            title="Save Draft"
-            variant="secondary"
-            loading={submitProfile.isPending && isDraftSaving}
-            onPress={handleSaveDraft}
-          />
+          {currentStep > 1 ? (
+            <AppButton
+              title="Save Draft"
+              variant="secondary"
+              loading={submitProfile.isPending && isDraftSaving}
+              onPress={handleSaveDraft}
+            />
+          ) : null}
         </View>
       </KeyboardWrapper>
 
