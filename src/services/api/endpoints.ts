@@ -17,5 +17,14 @@ export const endpoints = {
     resetSession: '/vendor/reset-session',
     me: '/vendor/me',
     logout: '/vendor/logout',
+    profile: '/vendor/profile',
+    profileLookups: '/vendor/profile/lookups',
+    states: '/vendor/states',
+    unlockOtpRequest: '/vendor/profile/unlock-otp/request',
+    unlockOtpVerify: '/vendor/profile/unlock-otp/verify',
+    paymentStatus: (orderId: string | number) =>
+      `/vendor/profile/payment-status/${encodeURIComponent(String(orderId))}`,
+    invoice: (orderId: string | number) =>
+      `/vendor/profile/invoice/${encodeURIComponent(String(orderId))}`,
   },
 } as const;

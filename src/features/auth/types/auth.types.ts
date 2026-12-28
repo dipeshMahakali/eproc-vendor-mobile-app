@@ -28,6 +28,8 @@ export interface VendorDetails {
   keypersoncontact?: string | null;
   keypersonemail?: string | null;
   is_email_verified?: number | boolean;
+  is_profile_update?: number | boolean | null;
+  payment_done?: boolean | number | null;
   activated_date?: string | null;
 }
 
@@ -39,7 +41,10 @@ export interface VendorUser {
   email: string;
   phone?: string | null;
   status?: number;
+  is_active?: number | boolean | null;
   is_block?: number;
+  is_profile_update?: number | boolean | null;
+  payment_done?: boolean | number | null;
   vendor_details?: VendorDetails | null;
   vendorDetails?: VendorDetails | null;
 }
@@ -65,6 +70,8 @@ export interface LoginResponse {
   token: string;
   token_type: string;
   user: VendorUser;
+  is_profile_update?: number | boolean | null;
+  payment_done?: boolean | number | null;
 }
 
 export interface RegisterPayload {
@@ -107,6 +114,8 @@ export interface CheckEmailResponse {
 
 export interface MeResponse {
   user: VendorUser;
+  is_profile_update?: number | boolean | null;
+  payment_done?: boolean | number | null;
 }
 
 export interface SendPasswordResetOtpPayload {

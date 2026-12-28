@@ -37,6 +37,28 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function mergeVendorFlags(
+  user: VendorUser,
+  isProfileUpdate?: number | boolean | null,
+  paymentDone?: boolean | number | null
+): VendorUser {
+  return {
+    ...user,
+    is_profile_update:
+      isProfileUpdate ??
+      user.is_profile_update ??
+      user.vendor_details?.is_profile_update ??
+      user.vendorDetails?.is_profile_update ??
+      0,
+    payment_done:
+      paymentDone ??
+      user.payment_done ??
+      user.vendor_details?.payment_done ??
+      user.vendorDetails?.payment_done ??
+      false,
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<VendorUser | null>(null);
@@ -59,10 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<VendorUser | null> => {
     try {
-      const { user: fetchedUser } = await authApi.me();
-      setUser(fetchedUser);
-      queryClient.setQueryData(['auth', 'me'], fetchedUser);
-      return fetchedUser;
+      const meData = await authApi.me();
+      const mergedUser = mergeVendorFlags(
+        meData.user,
+        meData.is_profile_update,
+        meData.payment_done
+      );
+      setUser(mergedUser);
+      queryClient.setQueryData(['auth', 'me'], mergedUser);
+      return mergedUser;
     } catch {
       await clearSession();
       return null;
@@ -82,10 +109,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!token) {
           return;
         }
-        const { user: fetchedUser } = await authApi.me();
+        const meData = await authApi.me();
+        const mergedUser = mergeVendorFlags(
+          meData.user,
+          meData.is_profile_update,
+          meData.payment_done
+        );
         if (active) {
-          setUser(fetchedUser);
-          queryClient.setQueryData(['auth', 'me'], fetchedUser);
+          setUser(mergedUser);
+          queryClient.setQueryData(['auth', 'me'], mergedUser);
         }
       } catch {
         await secureStorage.clearAuthToken();
@@ -144,7 +176,12 @@ export function useLoginMutation() {
         device_name: `eproc-mobile-${Platform.OS}`,
       }),
     onSuccess: async (data) => {
-      await setSession(data.token, data.user);
+      const mergedUser = mergeVendorFlags(
+        data.user,
+        data.is_profile_update,
+        data.payment_done
+      );
+      await setSession(data.token, mergedUser);
     },
   });
 }
