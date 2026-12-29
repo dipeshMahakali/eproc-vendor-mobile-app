@@ -24,9 +24,10 @@ import Svg, {
 } from 'react-native-svg';
 
 import { AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
 
+import { THEME } from '../theme';
 import type { DashboardCharts, DashboardRange } from '../types/dashboard.types';
+import { Card } from './Card';
 
 export interface ActivityTrendChartProps {
   charts: DashboardCharts;
@@ -41,7 +42,7 @@ const RANGE_OPTIONS: { key: DashboardRange; label: string }[] = [
   { key: '6m', label: '6m' },
 ];
 
-const CHART_HEIGHT = 156;
+const CHART_HEIGHT = 148;
 const PAD_TOP = 12;
 const PAD_BOTTOM = 12;
 const DRAW_HEIGHT = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
@@ -165,7 +166,6 @@ export function ActivityTrendChart({
     [tenderPoints]
   );
 
-  // Pick up to 5 evenly spaced X labels so 30d never truncates
   const visibleXLabels = useMemo(() => {
     if (labels.length <= 7) return labels;
     const indices = [
@@ -178,15 +178,30 @@ export function ActivityTrendChart({
     return indices.map((i) => labels[i]);
   }, [labels]);
 
+  const totalRfqs = charts.application_breakdown.series[0] ?? 0;
+  const totalTenders = charts.application_breakdown.series[1] ?? 0;
+
   const activeIdx =
     selectedIndex !== null && selectedIndex < labels.length
       ? selectedIndex
-      : labels.length - 1;
+      : null;
 
-  const activeRfq = rfqData[activeIdx] ?? 0;
-  const activeTender = tenderData[activeIdx] ?? 0;
-  const activePointRfq = rfqPoints[activeIdx];
-  const activePointTender = tenderPoints[activeIdx];
+  const activePointRfq =
+    activeIdx !== null
+      ? rfqPoints[activeIdx]
+      : rfqPoints[Math.floor(rfqPoints.length * 0.65)];
+  const activePointTender =
+    activeIdx !== null ? tenderPoints[activeIdx] : undefined;
+
+  const dateRangeLabel =
+    labels.length >= 2
+      ? `${labels[0]} – ${labels[labels.length - 1]}`
+      : (labels[0] ?? '');
+
+  const subtitleText =
+    activeIdx !== null && labels[activeIdx]
+      ? `${labels[activeIdx]} • ${rfqData[activeIdx] ?? 0} RFQs • ${tenderData[activeIdx] ?? 0} Tenders`
+      : `${dateRangeLabel} • ${totalRfqs} RFQs • ${totalTenders} Tenders`;
 
   const handleChartLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
@@ -205,14 +220,12 @@ export function ActivityTrendChart({
   };
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.titleCol}>
           <AppText style={styles.title}>Submission trend</AppText>
           <AppText style={styles.subtitle} numberOfLines={1}>
-            {labels[activeIdx]
-              ? `${labels[activeIdx]} · ${activeRfq} RFQs · ${activeTender} Tenders`
-              : 'RFQs and tenders applied'}
+            {subtitleText}
           </AppText>
         </View>
 
@@ -260,8 +273,16 @@ export function ActivityTrendChart({
               <Svg width={chartWidth} height={CHART_HEIGHT}>
                 <Defs>
                   <LinearGradient id="rfqAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={colors.primary} stopOpacity="0.18" />
-                    <Stop offset="1" stopColor={colors.primary} stopOpacity="0.01" />
+                    <Stop
+                      offset="0"
+                      stopColor={THEME.colors.primary}
+                      stopOpacity="0.16"
+                    />
+                    <Stop
+                      offset="1"
+                      stopColor={THEME.colors.primary}
+                      stopOpacity="0.01"
+                    />
                   </LinearGradient>
                   <ClipPath id="revealClip">
                     <AnimatedRect
@@ -273,7 +294,6 @@ export function ActivityTrendChart({
                   </ClipPath>
                 </Defs>
 
-                {/* Subtle dashed gridlines */}
                 {[PAD_TOP, PAD_TOP + DRAW_HEIGHT / 2, baselineY].map(
                   (yPos, idx) => (
                     <Line
@@ -282,14 +302,13 @@ export function ActivityTrendChart({
                       y1={yPos}
                       x2={chartWidth}
                       y2={yPos}
-                      stroke={colors.borderSubtle}
+                      stroke={THEME.colors.border}
                       strokeWidth={1}
                       strokeDasharray={idx === 2 ? undefined : '3 3'}
                     />
                   )
                 )}
 
-                {/* Animated series */}
                 <Path
                   d={rfqAreaPath}
                   fill="url(#rfqAreaGrad)"
@@ -298,7 +317,7 @@ export function ActivityTrendChart({
                 <Path
                   d={tenderLinePath}
                   fill="none"
-                  stroke={colors.secondary}
+                  stroke={THEME.colors.secondary}
                   strokeWidth={1.75}
                   strokeLinecap="round"
                   clipPath="url(#revealClip)"
@@ -306,31 +325,32 @@ export function ActivityTrendChart({
                 <Path
                   d={rfqLinePath}
                   fill="none"
-                  stroke={colors.primary}
+                  stroke={THEME.colors.primary}
                   strokeWidth={2.25}
                   strokeLinecap="round"
                   clipPath="url(#revealClip)"
                 />
 
-                {/* Active cursor & point indicators */}
                 {activePointRfq ? (
                   <>
-                    <Line
-                      x1={activePointRfq.x}
-                      y1={PAD_TOP}
-                      x2={activePointRfq.x}
-                      y2={baselineY}
-                      stroke={colors.border}
-                      strokeWidth={1}
-                      strokeDasharray="2 2"
-                    />
+                    {activeIdx !== null ? (
+                      <Line
+                        x1={activePointRfq.x}
+                        y1={PAD_TOP}
+                        x2={activePointRfq.x}
+                        y2={baselineY}
+                        stroke={THEME.colors.border}
+                        strokeWidth={1}
+                        strokeDasharray="2 2"
+                      />
+                    ) : null}
                     {activePointTender ? (
                       <Circle
                         cx={activePointTender.x}
                         cy={activePointTender.y}
                         r={4}
-                        fill={colors.surface}
-                        stroke={colors.secondary}
+                        fill={THEME.colors.cardBackground}
+                        stroke={THEME.colors.secondary}
                         strokeWidth={2}
                       />
                     ) : null}
@@ -338,9 +358,13 @@ export function ActivityTrendChart({
                       cx={activePointRfq.x}
                       cy={activePointRfq.y}
                       r={4.5}
-                      fill={colors.surface}
-                      stroke={colors.primary}
-                      strokeWidth={2.5}
+                      fill={THEME.colors.cardBackground}
+                      stroke={
+                        activeIdx !== null
+                          ? THEME.colors.primary
+                          : THEME.colors.textMuted
+                      }
+                      strokeWidth={2}
                     />
                   </>
                 ) : null}
@@ -360,35 +384,38 @@ export function ActivityTrendChart({
 
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
-          <AppText style={styles.legendText}>Applied RFQs</AppText>
+          <View
+            style={[styles.legendDot, { backgroundColor: THEME.colors.primary }]}
+          />
+          <AppText style={styles.legendText}>
+            Applied RFQs ({totalRfqs})
+          </AppText>
         </View>
         <View style={styles.legendItem}>
           <View
-            style={[styles.legendDot, { backgroundColor: colors.secondary }]}
+            style={[
+              styles.legendDot,
+              { backgroundColor: THEME.colors.secondary },
+            ]}
           />
-          <AppText style={styles.legendText}>Applied Tenders</AppText>
+          <AppText style={styles.legendText}>
+            Applied Tenders ({totalTenders})
+          </AppText>
         </View>
-        <AppText style={styles.hintText}>Tap chart to inspect</AppText>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    padding: spacing.lg,
-    gap: spacing.md,
+    gap: THEME.padding.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    gap: THEME.padding.md,
   },
   titleCol: {
     flex: 1,
@@ -396,21 +423,21 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: THEME.colors.textDark,
   },
   subtitle: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
     fontVariant: ['tabular-nums'],
     marginTop: 2,
   },
   segmentedControl: {
     position: 'relative',
     flexDirection: 'row',
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: radius.md,
+    backgroundColor: THEME.colors.subtleBackground,
+    borderRadius: THEME.radius.md,
     padding: 3,
     gap: PILL_GAP,
   },
@@ -420,30 +447,31 @@ const styles = StyleSheet.create({
     left: 3,
     width: PILL_WIDTH,
     height: 26,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primary,
+    borderRadius: THEME.radius.sm,
+    backgroundColor: THEME.colors.primary,
   },
   segmentBtn: {
     width: PILL_WIDTH,
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: THEME.radius.sm,
   },
   segmentText: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors.textSecondary,
+    color: THEME.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
   segmentTextActive: {
-    color: colors.textInverse,
+    color: THEME.colors.textInverse,
+    fontWeight: '600',
   },
   chartWrapper: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.xs,
+    gap: THEME.padding.xs,
   },
   chartFetching: {
     opacity: 0.55,
@@ -459,7 +487,7 @@ const styles = StyleSheet.create({
   yLabel: {
     fontSize: 10,
     lineHeight: 12,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   svgColumn: {
@@ -478,16 +506,15 @@ const styles = StyleSheet.create({
   xLabel: {
     fontSize: 10,
     lineHeight: 14,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
     fontVariant: ['tabular-nums'],
   },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingTop: spacing.xs,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
+    justifyContent: 'center',
+    gap: THEME.padding.lg,
+    paddingTop: THEME.padding.xs,
   },
   legendItem: {
     flexDirection: 'row',
@@ -497,17 +524,12 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: THEME.radius.pill,
   },
   legendText: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textSecondary,
-  },
-  hintText: {
-    marginLeft: 'auto',
-    fontSize: 11,
-    lineHeight: 14,
-    color: colors.textMuted,
+    color: THEME.colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
 });

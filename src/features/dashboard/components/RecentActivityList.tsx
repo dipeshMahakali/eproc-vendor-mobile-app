@@ -1,32 +1,26 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon, AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
 
+import { THEME } from '../theme';
 import type { RecentActivityItem } from '../types/dashboard.types';
+import { ActivityListItem } from './ActivityListItem';
+import { Card } from './Card';
 
 export interface RecentActivityListProps {
   items: RecentActivityItem[];
+  onPressItem?: (item: RecentActivityItem) => void;
+  onPressViewAll?: () => void;
 }
 
-function getStatusDisplay(status: RecentActivityItem['status']): {
-  label: string;
-  color: string;
-} {
-  switch (status) {
-    case 'APPLIED':
-      return { label: 'Applied', color: colors.success };
-    case 'REGRETTED':
-      return { label: 'Regretted', color: colors.error };
-    default:
-      return { label: 'Pending', color: colors.warning };
-  }
-}
-
-export function RecentActivityList({ items }: RecentActivityListProps) {
+export function RecentActivityList({
+  items,
+  onPressItem,
+  onPressViewAll,
+}: RecentActivityListProps) {
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.header}>
         <AppText style={styles.title}>Recent activity</AppText>
         <AppText style={styles.meta}>Latest submissions</AppText>
@@ -34,136 +28,96 @@ export function RecentActivityList({ items }: RecentActivityListProps) {
 
       {items.length === 0 ? (
         <View style={styles.emptyBox}>
-          <AppIcon name="document-text-outline" size={18} color="textMuted" />
+          <AppIcon
+            name="document-text-outline"
+            size={18}
+            rawColor={THEME.colors.textMuted}
+          />
           <AppText style={styles.emptyText}>
             No recent RFQ or tender submissions yet
           </AppText>
         </View>
       ) : (
-        <View style={styles.list}>
-          {items.map((item, index) => {
-            const statusCfg = getStatusDisplay(item.status);
-            return (
-              <View
-                key={`${item.ref_number}-${item.timestamp}-${index}`}
-                style={[
-                  styles.row,
-                  index < items.length - 1 && styles.rowBorder,
-                ]}
-              >
-                <View style={styles.leftCol}>
-                  <AppText style={styles.refNumber}>{item.ref_number}</AppText>
-                  <AppText style={styles.metaLine}>
-                    {item.type} · {item.date}
-                  </AppText>
-                </View>
+        <View>
+          {items.map((item, index) => (
+            <ActivityListItem
+              key={`${item.ref_number}-${item.timestamp}-${index}`}
+              item={item}
+              showBorder={index < items.length - 1}
+              onPress={onPressItem}
+            />
+          ))}
 
-                <View style={styles.statusCol}>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      { backgroundColor: statusCfg.color },
-                    ]}
-                  />
-                  <AppText
-                    style={[styles.statusText, { color: statusCfg.color }]}
-                  >
-                    {statusCfg.label}
-                  </AppText>
-                </View>
-              </View>
-            );
-          })}
+          <Pressable
+            onPress={onPressViewAll}
+            style={({ pressed }) => [
+              styles.viewAllBtn,
+              pressed && styles.pressed,
+            ]}
+            accessibilityRole="button"
+          >
+            <AppText style={styles.viewAllText}>View All Submissions</AppText>
+            <AppIcon
+              name="arrow-forward"
+              size={14}
+              rawColor={THEME.colors.secondary}
+            />
+          </Pressable>
         </View>
       )}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    padding: spacing.lg,
-    gap: spacing.md,
+    gap: THEME.padding.sm,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
+    marginBottom: THEME.padding.xs,
   },
   title: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: THEME.colors.textDark,
   },
   meta: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
   },
   emptyBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.surfaceSubtle,
-    borderRadius: radius.lg,
+    gap: THEME.padding.sm,
+    padding: THEME.padding.md,
+    backgroundColor: THEME.colors.subtleBackground,
+    borderRadius: THEME.radius.lg,
   },
   emptyText: {
     flex: 1,
     fontSize: 13,
     lineHeight: 18,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
   },
-  list: {
-    gap: 0,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.md,
-    gap: spacing.md,
-  },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  leftCol: {
-    flex: 1,
-    gap: 2,
-  },
-  refNumber: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '500',
-    color: colors.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  metaLine: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  statusCol: {
+  viewAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    paddingTop: THEME.padding.sm + 2,
+    alignSelf: 'flex-start',
   },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  statusText: {
+  viewAllText: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '500',
+    fontWeight: '600',
+    color: THEME.colors.secondary,
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

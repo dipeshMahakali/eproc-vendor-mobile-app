@@ -16,10 +16,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { AppIcon, AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
 
+import { THEME } from '../theme';
 import type { VendorSummary } from '../types/dashboard.types';
-import type { AnchorRect } from './DashboardHeader';
+import type { AnchorRect } from './Navbar';
 
 export interface AccountActionsModalProps {
   visible: boolean;
@@ -67,8 +67,8 @@ export function AccountActionsModal({
 
   const topOffset = anchor ? anchor.y + anchor.height + 8 : 64;
   const rightOffset = anchor
-    ? Math.max(spacing.lg, windowWidth - (anchor.x + anchor.width))
-    : spacing.lg;
+    ? Math.max(THEME.padding.screen, windowWidth - (anchor.x + anchor.width))
+    : THEME.padding.screen;
 
   return (
     <Modal
@@ -113,7 +113,7 @@ export function AccountActionsModal({
                 <AppIcon
                   name="business-outline"
                   size={16}
-                  color="textSecondary"
+                  rawColor={THEME.colors.textSecondary}
                 />
                 <AppText style={styles.menuLabel}>Vendor profile</AppText>
               </Pressable>
@@ -128,7 +128,11 @@ export function AccountActionsModal({
                   pressed && styles.menuRowPressed,
                 ]}
               >
-                <AppIcon name="key-outline" size={16} color="textSecondary" />
+                <AppIcon
+                  name="key-outline"
+                  size={16}
+                  rawColor={THEME.colors.textSecondary}
+                />
                 <AppText style={styles.menuLabel}>Reset active session</AppText>
               </Pressable>
 
@@ -142,7 +146,11 @@ export function AccountActionsModal({
                   pressed && styles.menuRowPressed,
                 ]}
               >
-                <AppIcon name="log-out-outline" size={16} color="error" />
+                <AppIcon
+                  name="log-out-outline"
+                  size={16}
+                  rawColor={THEME.colors.error}
+                />
                 <AppText style={styles.signOutLabel}>
                   {signingOut ? 'Signing out' : 'Sign out'}
                 </AppText>
@@ -158,18 +166,18 @@ export function AccountActionsModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.14)',
+    backgroundColor: 'rgba(15, 23, 42, 0.14)',
   },
   popover: {
     position: 'absolute',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    backgroundColor: THEME.colors.cardBackground,
+    borderRadius: THEME.radius.lg,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingVertical: spacing.xs,
+    borderColor: THEME.colors.border,
+    paddingVertical: THEME.padding.xs,
     ...Platform.select({
       ios: {
-        shadowColor: '#111827',
+        shadowColor: '#0F172A',
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.1,
         shadowRadius: 16,
@@ -178,7 +186,7 @@ const styles = StyleSheet.create({
         elevation: 8,
       },
       default: {
-        shadowColor: '#111827',
+        shadowColor: '#0F172A',
         shadowOffset: { width: 0, height: 8 },
         shadowOpacity: 0.1,
         shadowRadius: 16,
@@ -186,46 +194,46 @@ const styles = StyleSheet.create({
     }),
   },
   accountSummary: {
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: THEME.padding.md + 2,
+    paddingVertical: THEME.padding.sm + 2,
     gap: 2,
   },
   accountName: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '600',
-    color: colors.textPrimary,
+    color: THEME.colors.textDark,
   },
   accountEmail: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
   },
   divider: {
     height: 1,
-    backgroundColor: colors.borderSubtle,
-    marginVertical: spacing.xs,
+    backgroundColor: THEME.colors.border,
+    marginVertical: THEME.padding.xs,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm + 2,
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 2,
+    gap: THEME.padding.sm + 2,
+    paddingHorizontal: THEME.padding.md + 2,
+    paddingVertical: THEME.padding.sm + 2,
   },
   menuRowPressed: {
-    backgroundColor: colors.surfaceSubtle,
+    backgroundColor: THEME.colors.subtleBackground,
   },
   menuLabel: {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors.textPrimary,
+    color: THEME.colors.textDark,
   },
   signOutLabel: {
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors.error,
+    color: THEME.colors.error,
   },
 });

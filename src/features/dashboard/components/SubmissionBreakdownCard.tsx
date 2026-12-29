@@ -9,17 +9,18 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 
 import { AppText } from '@/components/ui';
-import { colors, radius, spacing } from '@/theme';
 
+import { THEME } from '../theme';
 import type { DashboardCharts, DashboardRange } from '../types/dashboard.types';
+import { Card } from './Card';
 
 export interface SubmissionBreakdownCardProps {
   charts: DashboardCharts;
   range: DashboardRange;
 }
 
-const SIZE = 104;
-const STROKE_WIDTH = 12;
+const SIZE = 96;
+const STROKE_WIDTH = 11;
 const RADIUS = (SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -71,7 +72,7 @@ export function SubmissionBreakdownCard({
   const tenderRotation = -90 + rfqRatio * 360;
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.header}>
         <AppText style={styles.title}>Application mix</AppText>
         <AppText style={styles.meta}>{RANGE_LABELS[range]}</AppText>
@@ -84,7 +85,7 @@ export function SubmissionBreakdownCard({
               cx={SIZE / 2}
               cy={SIZE / 2}
               r={RADIUS}
-              stroke={colors.surfaceSubtle}
+              stroke={THEME.colors.track}
               strokeWidth={STROKE_WIDTH}
               fill="none"
             />
@@ -93,7 +94,7 @@ export function SubmissionBreakdownCard({
                 cx={SIZE / 2}
                 cy={SIZE / 2}
                 r={RADIUS}
-                stroke={colors.primary}
+                stroke={THEME.colors.primary}
                 strokeWidth={STROKE_WIDTH}
                 strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
                 animatedProps={rfqCircleProps}
@@ -107,7 +108,7 @@ export function SubmissionBreakdownCard({
                 cx={SIZE / 2}
                 cy={SIZE / 2}
                 r={RADIUS}
-                stroke={colors.secondary}
+                stroke={THEME.colors.secondary}
                 strokeWidth={STROKE_WIDTH}
                 strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
                 animatedProps={tenderCircleProps}
@@ -126,43 +127,35 @@ export function SubmissionBreakdownCard({
 
         <View style={styles.statsCol}>
           <View style={styles.statRow}>
-            <View style={styles.labelGroup}>
-              <View style={[styles.dot, { backgroundColor: colors.primary }]} />
-              <AppText style={styles.statLabel}>Applied RFQs</AppText>
-            </View>
-            <AppText style={styles.statValue}>
-              {rfqCount} <AppText style={styles.statPct}>({rfqPct}%)</AppText>
+            <View style={[styles.dot, { backgroundColor: THEME.colors.primary }]} />
+            <AppText style={styles.statText}>
+              Applied RFQs:{' '}
+              <AppText style={styles.statBold}>
+                {rfqCount} ({rfqPct}%)
+              </AppText>
             </AppText>
           </View>
 
-          <View style={styles.divider} />
-
           <View style={styles.statRow}>
-            <View style={styles.labelGroup}>
-              <View
-                style={[styles.dot, { backgroundColor: colors.secondary }]}
-              />
-              <AppText style={styles.statLabel}>Applied Tenders</AppText>
-            </View>
-            <AppText style={styles.statValue}>
-              {tenderCount}{' '}
-              <AppText style={styles.statPct}>({tenderPct}%)</AppText>
+            <View
+              style={[styles.dot, { backgroundColor: THEME.colors.secondary }]}
+            />
+            <AppText style={styles.statText}>
+              Applied Tenders:{' '}
+              <AppText style={styles.statBold}>
+                {tenderCount} ({tenderPct}%)
+              </AppText>
             </AppText>
           </View>
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    padding: spacing.lg,
-    gap: spacing.md,
+    gap: THEME.padding.md,
   },
   header: {
     flexDirection: 'row',
@@ -172,18 +165,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     lineHeight: 22,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: THEME.colors.textDark,
   },
   meta: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
   },
   body: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xl,
+    gap: THEME.padding.lg,
   },
   ringWrapper: {
     width: SIZE,
@@ -197,58 +190,40 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   centerValue: {
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '700',
+    color: THEME.colors.textDark,
     fontVariant: ['tabular-nums'],
   },
   centerLabel: {
     fontSize: 11,
     lineHeight: 14,
-    color: colors.textMuted,
+    color: THEME.colors.textMuted,
   },
   statsCol: {
     flex: 1,
-    gap: spacing.sm,
+    gap: THEME.padding.sm + 2,
   },
   statRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  labelGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: THEME.padding.sm,
   },
   dot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: THEME.radius.pill,
   },
-  statLabel: {
+  statText: {
     fontSize: 13,
     lineHeight: 18,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  statValue: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '600',
-    color: colors.textPrimary,
+    color: THEME.colors.textSecondary,
     fontVariant: ['tabular-nums'],
   },
-  statPct: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: colors.textMuted,
+  statBold: {
+    fontWeight: '700',
+    color: THEME.colors.textDark,
     fontVariant: ['tabular-nums'],
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.borderSubtle,
   },
 });
