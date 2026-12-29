@@ -15,8 +15,9 @@ export default function AppLayout() {
   }
 
   const currentRoute = segments[1];
+  const validity = getVendorValidityInfo(user);
   const requiresRegistration =
-    needsProfileRegistration(user) || getVendorValidityInfo(user).isExpired;
+    needsProfileRegistration(user) || validity.isExpired;
 
   if (
     isHydrated &&
@@ -25,6 +26,17 @@ export default function AppLayout() {
     currentRoute !== 'vendor-profile'
   ) {
     return <Redirect href={'/(app)/vendor-profile' as Href} />;
+  }
+
+  if (
+    isHydrated &&
+    isAuthenticated &&
+    !requiresRegistration &&
+    validity.isPendingActivation &&
+    currentRoute !== undefined &&
+    currentRoute !== 'reset-session'
+  ) {
+    return <Redirect href={'/(app)' as Href} />;
   }
 
   return (

@@ -19,6 +19,7 @@ export interface TabBarItem {
 
 export interface TabBarProps {
   activeTab: DashboardTabKey;
+  locked?: boolean;
   onSelectTab: (tab: DashboardTabKey) => void;
 }
 
@@ -52,20 +53,29 @@ export const DASHBOARD_TABS: TabBarItem[] = [
   },
 ];
 
-export function TabBar({ activeTab, onSelectTab }: TabBarProps) {
+export function TabBar({
+  activeTab,
+  locked = false,
+  onSelectTab,
+}: TabBarProps) {
   return (
     <View style={styles.container}>
       {DASHBOARD_TABS.map((tab) => {
         const isActive = tab.key === activeTab;
+        const isTabLocked = locked && tab.key !== 'home' && tab.key !== 'more';
         const tint = isActive ? THEME.colors.primary : THEME.colors.textMuted;
 
         return (
           <Pressable
             key={tab.key}
             onPress={() => onSelectTab(tab.key)}
-            style={({ pressed }) => [styles.tabBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.tabBtn,
+              isTabLocked && styles.tabLocked,
+              pressed && styles.pressed,
+            ]}
             accessibilityRole="tab"
-            accessibilityState={{ selected: isActive }}
+            accessibilityState={{ selected: isActive, disabled: isTabLocked }}
           >
             <MaterialIcons name={tab.icon} size={22} color={tint} />
             <AppText
@@ -108,5 +118,8 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  tabLocked: {
+    opacity: 0.45,
   },
 });

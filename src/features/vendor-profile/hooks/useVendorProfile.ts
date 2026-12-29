@@ -83,6 +83,13 @@ export function useSubmitVendorProfileMutation() {
   });
 }
 
+export function useInitiatePaymentMutation() {
+  return useMutation({
+    mutationFn: (redirectUrl?: string) =>
+      vendorProfileApi.initiatePayment(redirectUrl),
+  });
+}
+
 export function usePaymentStatusMutation() {
   return useMutation({
     mutationFn: (orderId: string | number) =>

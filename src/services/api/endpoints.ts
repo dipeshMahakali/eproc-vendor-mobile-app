@@ -21,6 +21,7 @@ export const endpoints = {
     dashboardMetrics: '/vendor/dashboard/metrics',
     dashboardCharts: '/vendor/dashboard/charts',
     profile: '/vendor/profile',
+    initiatePayment: '/vendor/profile/initiate-payment',
     profileLookups: '/vendor/profile/lookups',
     states: '/vendor/states',
     unlockOtpRequest: '/vendor/profile/unlock-otp/request',

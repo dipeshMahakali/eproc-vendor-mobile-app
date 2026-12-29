@@ -161,6 +161,13 @@ export interface VendorProfileResponse {
   is_profile_update?: number | boolean | null;
   payment_done?: boolean | number | null;
   registration_fee?: number | string | null;
+  latest_transaction?: {
+    id?: number;
+    orderid?: string | null;
+    payment_method_type?: string | null;
+    status?: string | null;
+    transaction_date?: string | null;
+  } | null;
 }
 
 export interface VendorProfileFormValues {
@@ -267,12 +274,45 @@ export interface ProfileSubmitResponse {
   message?: string | null;
 }
 
+export interface InitiatePaymentResponse {
+  status: 'payment_initiated' | 'already_paid' | string;
+  order_id?: string | number | null;
+  amount?: number | null;
+  payment_url?: string | null;
+  message?: string | null;
+}
+
 export interface PaymentStatusResponse {
   status: 'success' | 'pending' | 'authorized' | 'failed' | 'abandoned' | string;
   order_id?: string | number | null;
+  payment_type?: string | null;
+  payment_method_type?: string | null;
+  transaction_date?: string | null;
+  payment_done?: boolean;
   invoice_url?: string | null;
   message?: string | null;
 }
+
+export type OnlinePaymentUiState =
+  | { status: 'idle' }
+  | {
+      status: 'success';
+      orderId: string | number;
+      amount?: number | string | null;
+      transactionDate?: string | null;
+      invoiceUrl?: string | null;
+      message?: string | null;
+    }
+  | {
+      status: 'pending';
+      orderId: string | number;
+      message?: string | null;
+    }
+  | {
+      status: 'failed';
+      orderId?: string | number | null;
+      message?: string | null;
+    };
 
 export function normalizeLookupOptions(collection: LookupCollection): SelectOption[] {
   if (!collection) return [];

@@ -69,9 +69,22 @@ export function DashboardScreen() {
     await Promise.all([refreshMetrics(), refreshUser()]);
   };
 
+  const showPendingActivationBlock = () => {
+    setToast({
+      message:
+        'Your account is pending admin activation. Only the dashboard is accessible until activated.',
+      type: 'warning',
+    });
+  };
+
   const handleTabSelect = (tab: DashboardTabKey) => {
     if (tab === 'more') {
       setMenuAnchor({ x: 320, y: 56, width: 36, height: 36 });
+      return;
+    }
+
+    if (validity.isPendingActivation && tab !== 'home') {
+      showPendingActivationBlock();
       return;
     }
 
@@ -178,12 +191,16 @@ export function DashboardScreen() {
             <Banner
               item={urgentItem}
               extraCount={Math.max(0, data.closing_soon.length - 1)}
-              onPressReview={(item) =>
+              onPressReview={(item) => {
+                if (validity.isPendingActivation) {
+                  showPendingActivationBlock();
+                  return;
+                }
                 setToast({
                   message: `Opening ${item.type} ${item.ref_number}`,
                   type: 'info',
-                })
-              }
+                });
+              }}
             />
           </Animated.View>
         ) : null}
@@ -221,18 +238,26 @@ export function DashboardScreen() {
         <Animated.View entering={getSectionEnter(6)}>
           <RecentActivityList
             items={data.recent_activity}
-            onPressItem={(item) =>
+            onPressItem={(item) => {
+              if (validity.isPendingActivation) {
+                showPendingActivationBlock();
+                return;
+              }
               setToast({
                 message: `${item.type} ${item.ref_number} (${item.status})`,
                 type: 'info',
-              })
-            }
+              });
+            }}
             onPressViewAll={() => handleTabSelect('rfqs')}
           />
         </Animated.View>
       </ScrollView>
 
-      <TabBar activeTab={activeTab} onSelectTab={handleTabSelect} />
+      <TabBar
+        activeTab={activeTab}
+        locked={validity.isPendingActivation}
+        onSelectTab={handleTabSelect}
+      />
 
       <AccountActionsModal
         visible={menuAnchor !== null}
@@ -240,7 +265,13 @@ export function DashboardScreen() {
         vendor={data.vendor_summary}
         signingOut={logoutMutation.isPending}
         onClose={() => setMenuAnchor(null)}
-        onOpenProfile={() => router.push('/(app)/vendor-profile' as Href)}
+        onOpenProfile={() => {
+          if (validity.isPendingActivation) {
+            showPendingActivationBlock();
+            return;
+          }
+          router.push('/(app)/vendor-profile' as Href);
+        }}
         onOpenResetSession={() => router.push('/(app)/reset-session' as Href)}
         onSignOut={() => logoutMutation.mutate()}
       />

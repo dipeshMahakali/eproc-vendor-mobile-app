@@ -3,6 +3,7 @@ import { apiClient } from '@/services/api/client';
 import { endpoints } from '@/services/api/endpoints';
 
 import type {
+  InitiatePaymentResponse,
   PaymentStatusResponse,
   ProfileLookupsResponse,
   ProfileSubmitResponse,
@@ -58,6 +59,14 @@ export const vendorProfileApi = {
     const response = await apiClient.post<ApiResponse<ProfileSubmitResponse>>(
       endpoints.vendor.profile,
       formData
+    );
+    return response.data.data;
+  },
+
+  async initiatePayment(redirectUrl?: string): Promise<InitiatePaymentResponse> {
+    const response = await apiClient.post<ApiResponse<InitiatePaymentResponse>>(
+      endpoints.vendor.initiatePayment,
+      redirectUrl ? { redirect_url: redirectUrl } : undefined
     );
     return response.data.data;
   },

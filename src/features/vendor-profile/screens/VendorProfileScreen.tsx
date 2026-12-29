@@ -1,9 +1,9 @@
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { AppToast, type ToastState } from '@/components/feedback';
 import { AppScreen, KeyboardWrapper } from '@/components/layout';
@@ -11,8 +11,12 @@ import { AppButton, AppCard, AppIcon, AppText } from '@/components/ui';
 import { useLogoutMutation, useSession } from '@/features/auth/hooks/useAuth';
 import { getVendorValidityInfo } from '@/features/auth/utils/gate';
 import type { ApiError } from '@/services/api/api.types';
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
+import {
+  type CheckoutSession,
+  PaymentCheckoutModal,
+} from '../components/PaymentCheckoutModal';
 import {
   PaymentResultModal,
   type PaymentModalState,
@@ -24,6 +28,7 @@ import { Step4Documents } from '../components/Step4Documents';
 import { Step5Payment } from '../components/Step5Payment';
 import { WizardStepper } from '../components/WizardStepper';
 import {
+  useInitiatePaymentMutation,
   usePaymentStatusMutation,
   useProfileLookupsQuery,
   useSubmitVendorProfileMutation,
@@ -35,7 +40,10 @@ import {
   validateStep,
   type WizardStepNumber,
 } from '../schemas/vendor-profile.schema';
-import type { VendorProfileFormValues } from '../types/vendor-profile.types';
+import type {
+  OnlinePaymentUiState,
+  VendorProfileFormValues,
+} from '../types/vendor-profile.types';
 import {
   buildVendorProfileFormData,
   DEFAULT_VENDOR_PROFILE_VALUES,
@@ -49,6 +57,7 @@ export function VendorProfileScreen() {
   const profileQuery = useVendorProfileQuery();
   const lookupsQuery = useProfileLookupsQuery();
   const submitProfile = useSubmitVendorProfileMutation();
+  const initiatePayment = useInitiatePaymentMutation();
   const paymentStatusMutation = usePaymentStatusMutation();
 
   const [currentStep, setCurrentStep] = useState<WizardStepNumber>(1);
@@ -56,6 +65,10 @@ export function VendorProfileScreen() {
   const [errorSteps, setErrorSteps] = useState<Set<WizardStepNumber>>(new Set());
 
   const [paymentModal, setPaymentModal] = useState<PaymentModalState | null>(null);
+  const [checkoutSession, setCheckoutSession] =
+    useState<CheckoutSession | null>(null);
+  const [onlinePaymentState, setOnlinePaymentState] =
+    useState<OnlinePaymentUiState>({ status: 'idle' });
   const [isDraftSaving, setIsDraftSaving] = useState(false);
 
   const {
@@ -99,6 +112,20 @@ export function VendorProfileScreen() {
   useEffect(() => {
     if (profileData) {
       reset(mapProfileResponseToFormValues(profileData));
+      const latestTx = profileData.latest_transaction;
+      if (
+        latestTx &&
+        latestTx.payment_method_type === 'online' &&
+        latestTx.status === 'success' &&
+        latestTx.orderid
+      ) {
+        setOnlinePaymentState({
+          status: 'success',
+          orderId: latestTx.orderid,
+          amount: profileData.registration_fee,
+          transactionDate: latestTx.transaction_date,
+        });
+      }
     }
   }, [profileData, reset]);
 
@@ -229,33 +256,42 @@ export function VendorProfileScreen() {
     try {
       const statusRes = await paymentStatusMutation.mutateAsync(orderId);
       if (statusRes.status === 'success') {
-        setPaymentModal({
-          kind: 'success',
-          title: 'Payment Successful',
-          message:
-            statusRes.message ||
-            'Your registration payment is complete. Your account will be activated after admin verification.',
+        setOnlinePaymentState({
+          status: 'success',
           orderId: statusRes.order_id ?? orderId,
+          amount: profileData?.registration_fee,
+          transactionDate: statusRes.transaction_date,
           invoiceUrl: statusRes.invoice_url,
+          message: statusRes.message,
         });
+        setCurrentStep(5);
+        showToast(
+          'Payment completed successfully. Click Submit Profile to finish.',
+          'success'
+        );
       } else if (
         statusRes.status === 'pending' ||
         statusRes.status === 'authorized'
       ) {
-        setPaymentModal({
-          kind: 'pending',
+        setOnlinePaymentState({
+          status: 'pending',
+          orderId: statusRes.order_id ?? orderId,
           message:
             statusRes.message ||
             'Your payment is currently pending confirmation. Please refresh in a moment.',
-          orderId: statusRes.order_id ?? orderId,
         });
+        setCurrentStep(5);
+        showToast('Payment is pending confirmation.', 'warning');
       } else {
-        setPaymentModal({
-          kind: 'failed',
+        setOnlinePaymentState({
+          status: 'failed',
+          orderId: statusRes.order_id ?? orderId,
           message:
             statusRes.message ||
-            'Payment was not completed. You can retry the payment.',
+            'Payment was not completed. Please retry payment.',
         });
+        setCurrentStep(5);
+        showToast('Payment was not completed. You can retry.', 'error');
       }
     } catch (err) {
       const apiErr = err as ApiError;
@@ -263,12 +299,32 @@ export function VendorProfileScreen() {
     }
   };
 
-  const launchPaymentBrowser = async (
-    paymentUrl: string,
+  const handleDownloadInvoice = async (
+    invoiceUrl: string | null | undefined,
     orderId: string | number
   ) => {
+    if (!invoiceUrl) {
+      showToast(`Invoice for ${orderId} is not ready yet.`, 'warning');
+      return;
+    }
     try {
-      const redirectUrl = Linking.createURL('/paymentResponse');
+      await WebBrowser.openBrowserAsync(invoiceUrl);
+    } catch {
+      await Linking.openURL(invoiceUrl);
+    }
+  };
+
+  const launchPaymentBrowser = async (
+    paymentUrl: string,
+    orderId: string | number,
+    redirectUrl: string
+  ) => {
+    if (Platform.OS !== 'web') {
+      setCheckoutSession({ paymentUrl, orderId });
+      return;
+    }
+
+    try {
       await WebBrowser.openAuthSessionAsync(paymentUrl, redirectUrl);
     } catch {
       try {
@@ -302,7 +358,9 @@ export function VendorProfileScreen() {
     clearErrors();
 
     const values = getValues();
-    const stepsToValidate: WizardStepNumber[] = paymentDone
+    const effectivePaymentDone =
+      paymentDone || onlinePaymentState.status === 'success';
+    const stepsToValidate: WizardStepNumber[] = effectivePaymentDone
       ? [1, 2, 3, 4]
       : [1, 2, 3, 4, 5];
 
@@ -310,7 +368,7 @@ export function VendorProfileScreen() {
     let firstInvalid: WizardStepNumber | null = null;
 
     for (const s of stepsToValidate) {
-      const errs = validateStep(s, values, existingDocs, paymentDone);
+      const errs = validateStep(s, values, existingDocs, effectivePaymentDone);
       if (Object.keys(errs).length > 0) {
         applyStepErrors(s, errs);
         invalidSteps.add(s);
@@ -328,25 +386,67 @@ export function VendorProfileScreen() {
     setErrorSteps(new Set());
     setIsDraftSaving(false);
 
+    // Step 5 Online Payment: initiate HDFC checkout first, return to Step 5, then submit
+    if (paymentMode === 'online' && !effectivePaymentDone) {
+      try {
+        const redirectUrl = Linking.createURL('/paymentResponse');
+        const initRes = await initiatePayment.mutateAsync(redirectUrl);
+        if (initRes.status === 'already_paid') {
+          setOnlinePaymentState({
+            status: 'success',
+            orderId: initRes.order_id ?? 'PAID',
+            amount: initRes.amount ?? profileData?.registration_fee,
+          });
+          showToast(
+            'Payment already completed. Click Submit Profile to finish.',
+            'success'
+          );
+          return;
+        }
+        if (
+          initRes.status === 'payment_initiated' &&
+          initRes.payment_url &&
+          initRes.order_id
+        ) {
+          await launchPaymentBrowser(
+            initRes.payment_url,
+            initRes.order_id,
+            redirectUrl
+          );
+          return;
+        }
+        showToast(initRes.message || 'Unable to start payment.', 'error');
+      } catch (err) {
+        const apiErr = err as ApiError;
+        showToast(apiErr.message || 'Unable to initiate payment.', 'error');
+      }
+      return;
+    }
+
     try {
-      const formData = buildVendorProfileFormData(values, false, paymentDone);
+      const formData = buildVendorProfileFormData(
+        values,
+        false,
+        effectivePaymentDone
+      );
       const res = await submitProfile.mutateAsync(formData);
 
       if (res.status === 'payment_initiated' && res.payment_url && res.order_id) {
-        await launchPaymentBrowser(res.payment_url, res.order_id);
+        const redirectUrl = Linking.createURL('/paymentResponse');
+        await launchPaymentBrowser(res.payment_url, res.order_id, redirectUrl);
         return;
       }
 
-      if (
-        res.status === 'profile_updated' ||
-        res.status === 'offline_submitted'
-      ) {
+      if (res.status === 'profile_updated') {
+        await refreshUser();
+        router.replace('/(app)');
+        return;
+      }
+
+      if (res.status === 'offline_submitted') {
         setPaymentModal({
           kind: 'success',
-          title:
-            res.status === 'offline_submitted'
-              ? 'Profile & Payment Submitted'
-              : 'Profile Saved',
+          title: 'Profile & Payment Submitted',
           message:
             res.message ||
             'Your vendor profile and payment details have been submitted for admin review and activation.',
@@ -445,8 +545,7 @@ export function VendorProfileScreen() {
           <AppIcon name="information-circle-outline" size={18} color="accent" />
           <AppText variant="caption" color="accent" style={styles.bannerText}>
             Complete your profile and registration payment to unlock portal
-            access. Admin will activate your account after reviewing payment
-            documents.
+            access.
           </AppText>
         </View>
       ) : null}
@@ -504,6 +603,14 @@ export function VendorProfileScreen() {
             registrationFee={profileData?.registration_fee ?? '0'}
             existingDocs={existingDocs}
             readOnly={false}
+            onlinePaymentState={onlinePaymentState}
+            checkingPaymentStatus={paymentStatusMutation.isPending}
+            onRefreshPaymentStatus={(orderId) =>
+              void handleCheckPaymentStatus(orderId)
+            }
+            onDownloadInvoice={(url, orderId) =>
+              void handleDownloadInvoice(url, orderId)
+            }
           />
         ) : null}
 
@@ -538,14 +645,20 @@ export function VendorProfileScreen() {
             ) : (
               <AppButton
                 title={
-                  paymentDone
-                    ? 'Save Profile'
+                  paymentDone || onlinePaymentState.status === 'success'
+                    ? 'Submit Profile'
                     : paymentMode === 'online'
-                      ? 'Pay Registration Fee & Submit'
+                      ? onlinePaymentState.status === 'failed'
+                        ? 'Retry Payment'
+                        : 'Pay Registration Fee'
                       : 'Submit'
                 }
                 fullWidth={false}
-                loading={submitProfile.isPending && !isDraftSaving}
+                loading={
+                  (submitProfile.isPending && !isDraftSaving) ||
+                  initiatePayment.isPending ||
+                  paymentStatusMutation.isPending
+                }
                 onPress={handleFinalSubmit}
                 style={styles.flexBtn}
               />
@@ -562,6 +675,18 @@ export function VendorProfileScreen() {
           ) : null}
         </View>
       </KeyboardWrapper>
+
+      <PaymentCheckoutModal
+        session={checkoutSession}
+        onComplete={(orderId) => {
+          setCheckoutSession(null);
+          void handleCheckPaymentStatus(orderId);
+        }}
+        onCancel={(orderId) => {
+          setCheckoutSession(null);
+          void handleCheckPaymentStatus(orderId);
+        }}
+      />
 
       <PaymentResultModal
         state={paymentModal}
