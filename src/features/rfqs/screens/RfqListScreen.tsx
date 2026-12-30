@@ -317,51 +317,53 @@ export function RfqListScreen() {
         </View>
       </View>
 
-      {/* Filter Tabs */}
-      <RfqFilterTabs
-        activeFilter={activeFilter}
-        onSelectFilter={setActiveFilter}
-      />
+      {/* Unified Tab + List Sheet */}
+      <View style={styles.sheetContainer}>
+        <RfqFilterTabs
+          activeFilter={activeFilter}
+          onSelectFilter={setActiveFilter}
+        />
 
-      {/* RFQ List */}
-      <FlatList
-        data={isLoading ? [] : items}
-        keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <RfqCard
-            item={item}
-            onView={handleViewRfq}
-            onApply={handleApplyRfq}
-            onEdit={handleEditRfq}
-            onNegotiate={handleNegotiateRfq}
-          />
-        )}
-        contentContainerStyle={
-          items.length === 0 ? styles.emptyListContent : styles.listContent
-        }
-        showsVerticalScrollIndicator={false}
-        onEndReached={handleEndReached}
-        onEndReachedThreshold={0.1}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching && !isFetchingNextPage}
-            onRefresh={() => void refetch()}
-            tintColor={THEME.colors.primary}
-            colors={[THEME.colors.primary]}
-          />
-        }
-        ListEmptyComponent={renderEmptyOrError}
-        ListFooterComponent={
-          isFetchingNextPage ? (
-            <View style={styles.footerLoader}>
-              <ActivityIndicator size="small" color={THEME.colors.primary} />
-              <AppText style={styles.footerLoaderText}>
-                Loading more RFQs...
-              </AppText>
-            </View>
-          ) : undefined
-        }
-      />
+        {/* RFQ List */}
+        <FlatList
+          data={isLoading ? [] : items}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={({ item }) => (
+            <RfqCard
+              item={item}
+              onView={handleViewRfq}
+              onApply={handleApplyRfq}
+              onEdit={handleEditRfq}
+              onNegotiate={handleNegotiateRfq}
+            />
+          )}
+          contentContainerStyle={
+            items.length === 0 ? styles.emptyListContent : styles.listContent
+          }
+          showsVerticalScrollIndicator={false}
+          onEndReached={handleEndReached}
+          onEndReachedThreshold={0.1}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching && !isFetchingNextPage}
+              onRefresh={() => void refetch()}
+              tintColor={THEME.colors.primary}
+              colors={[THEME.colors.primary]}
+            />
+          }
+          ListEmptyComponent={renderEmptyOrError}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={THEME.colors.primary} />
+                <AppText style={styles.footerLoaderText}>
+                  Loading more RFQs...
+                </AppText>
+              </View>
+            ) : undefined
+          }
+        />
+      </View>
 
       <TabBar
         activeTab="rfqs"
@@ -404,36 +406,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
     paddingHorizontal: THEME.padding.screen,
     paddingTop: THEME.padding.md,
-    paddingBottom: THEME.padding.sm + 2,
+    paddingBottom: THEME.padding.md,
     backgroundColor: THEME.colors.background,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   pageTitle: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '700',
     color: THEME.colors.textDark,
   },
   countPill: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: THEME.colors.subtleBackground,
+    borderWidth: 1,
+    borderColor: THEME.colors.border,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: THEME.radius.pill,
+    borderRadius: THEME.radius.sm,
   },
   countText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
     color: THEME.colors.textSecondary,
+    fontVariant: ['tabular-nums'],
   },
   searchPill: {
     flex: 1,
-    maxWidth: 240,
+    maxWidth: 224,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: THEME.colors.cardBackground,
@@ -441,7 +446,7 @@ const styles = StyleSheet.create({
     borderColor: THEME.colors.border,
     borderRadius: THEME.radius.pill,
     paddingHorizontal: 12,
-    height: 38,
+    height: 36,
     gap: 6,
   },
   searchInput: {
@@ -463,9 +468,14 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: THEME.colors.primary,
   },
+  sheetContainer: {
+    flex: 1,
+    backgroundColor: THEME.colors.background,
+  },
   listContent: {
-    padding: THEME.padding.screen,
-    gap: 10,
+    paddingHorizontal: THEME.padding.screen,
+    paddingTop: THEME.padding.xs,
+    gap: 8,
     paddingBottom: THEME.padding.xl,
   },
   emptyListContent: {

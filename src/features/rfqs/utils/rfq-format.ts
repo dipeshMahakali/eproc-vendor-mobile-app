@@ -36,28 +36,37 @@ export const RFQ_SORT_OPTIONS: RfqSortOption[] = [
 export interface StatusBadgeTheme {
   bg: string;
   text: string;
+  accent: string;
 }
 
 export function getStatusBadgeTheme(code: RfqStatusCode): StatusBadgeTheme {
   switch (code) {
     case 'live':
-      return { bg: '#E0F2FE', text: '#0369A1' };
+      return { bg: '#E0F2FE', text: '#0369A1', accent: '#0369A1' };
     case 'late_entry_live':
-      return { bg: THEME.colors.warningBg, text: '#B45309' };
+      return { bg: THEME.colors.warningBg, text: '#B45309', accent: THEME.colors.warning };
     case 'applied':
-      return { bg: THEME.colors.successBg, text: THEME.colors.success };
+      return { bg: THEME.colors.successBg, text: THEME.colors.success, accent: THEME.colors.success };
     case 'closed':
-      return { bg: THEME.colors.subtleBackground, text: THEME.colors.textSecondary };
+      return { bg: THEME.colors.subtleBackground, text: THEME.colors.textSecondary, accent: '#CBD5E1' };
     case 'paused':
-      return { bg: THEME.colors.warningBg, text: THEME.colors.warning };
+      return { bg: THEME.colors.warningBg, text: THEME.colors.warning, accent: THEME.colors.warning };
     case 'stopped':
-      return { bg: THEME.colors.errorBg, text: THEME.colors.error };
+      return { bg: THEME.colors.errorBg, text: THEME.colors.error, accent: THEME.colors.error };
   }
 }
 
 export interface DeadlineCountdown {
   label: string;
   isExpired: boolean;
+  isUrgent: boolean;
+}
+
+export function formatShortDate(dateStr: string | null): string {
+  if (!dateStr) return '-';
+  // Extract DD-MM-YYYY from "DD-MM-YYYY hh:mm AM/PM" for compact single-line display
+  const match = dateStr.match(/^(\d{2}-\d{2}-\d{4})/);
+  return match ? match[1] : dateStr;
 }
 
 export function getDeadlineCountdown(
@@ -84,16 +93,17 @@ export function getDeadlineCountdown(
   const diffMs = effectiveMs - nowMs;
 
   if (diffMs <= 0) {
-    return { label: 'Deadline Passed', isExpired: true };
+    return { label: 'Deadline Passed', isExpired: true, isUrgent: false };
   }
 
   const totalMinutes = Math.floor(diffMs / 60_000);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
+  const isUrgent = hours < 24;
 
   if (hours === 0) {
-    return { label: `${Math.max(1, minutes)}m left`, isExpired: false };
+    return { label: `${Math.max(1, minutes)}m left`, isExpired: false, isUrgent };
   }
 
-  return { label: `${hours}h ${minutes}m left`, isExpired: false };
+  return { label: `${hours}h ${minutes}m left`, isExpired: false, isUrgent };
 }

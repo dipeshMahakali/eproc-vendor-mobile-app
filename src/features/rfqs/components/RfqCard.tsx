@@ -6,6 +6,7 @@ import { THEME } from '@/features/dashboard/theme';
 
 import type { RfqItem } from '../types/rfq.types';
 import {
+  formatShortDate,
   getDeadlineCountdown,
   getStatusBadgeTheme,
 } from '../utils/rfq-format';
@@ -31,6 +32,11 @@ export function RfqCard({
     item.late_entry_deadline
   );
 
+  const leftAccentColor =
+    item.status.code === 'live' && countdown?.isUrgent
+      ? THEME.colors.warning
+      : statusTheme.accent;
+
   const hasAnyAction =
     item.actions.can_view ||
     item.actions.can_apply ||
@@ -38,8 +44,8 @@ export function RfqCard({
     (item.actions.can_negotiate && item.actions.nego_requisitioner_id !== null);
 
   return (
-    <View style={styles.card}>
-      {/* Top Row: RFQ Number + Type | Status Badge */}
+    <View style={[styles.card, { borderLeftColor: leftAccentColor }]}>
+      {/* Row 1: RFQ Number + Type | Status Badge */}
       <View style={styles.topRow}>
         <View style={styles.identifierGroup}>
           <View style={styles.rfqNumberPill}>
@@ -49,7 +55,7 @@ export function RfqCard({
           </View>
           {item.rfq_type ? (
             <AppText style={styles.rfqTypeText} numberOfLines={1}>
-              •  {item.rfq_type}
+              • {item.rfq_type}
             </AppText>
           ) : null}
         </View>
@@ -68,16 +74,16 @@ export function RfqCard({
         </View>
       </View>
 
-      {/* Title */}
+      {/* Row 2: Title */}
       <AppText style={styles.title} numberOfLines={2}>
         {item.rfq_title || '-'}
       </AppText>
 
-      {/* Dates, Nego/Expired badges & Countdown */}
+      {/* Row 3: Compact Dates + Countdown */}
       <View style={styles.metaRow}>
         <View style={styles.dateColumn}>
-          <AppText style={styles.dateText}>
-            {item.rfq_date ?? '-'}
+          <AppText style={styles.dateText} numberOfLines={1}>
+            {formatShortDate(item.rfq_date)}
             {item.quotation_deadline ? (
               <AppText
                 style={[
@@ -90,7 +96,6 @@ export function RfqCard({
             ) : null}
           </AppText>
 
-          {/* Nego Deadline & Expired Badges */}
           {item.quotation_deadline?.is_nego_deadline ||
           item.quotation_deadline?.is_expired ? (
             <View style={styles.inlineBadges}>
@@ -109,32 +114,42 @@ export function RfqCard({
             </View>
           ) : null}
 
-          {/* Late Entry Deadline */}
           {item.late_entry_deadline ? (
-            <View style={styles.lateEntryRow}>
-              <AppText
-                style={[
-                  styles.lateEntryText,
-                  item.late_entry_deadline.is_expired && styles.expiredDateText,
-                ]}
-              >
-                Late Entry Due: {item.late_entry_deadline.formatted}
-                {item.late_entry_deadline.added_by
-                  ? ` (${item.late_entry_deadline.added_by})`
-                  : ''}
-              </AppText>
-            </View>
+            <AppText
+              style={[
+                styles.lateEntryText,
+                item.late_entry_deadline.is_expired && styles.expiredDateText,
+              ]}
+              numberOfLines={1}
+            >
+              Late Entry: {item.late_entry_deadline.formatted}
+              {item.late_entry_deadline.added_by
+                ? ` (${item.late_entry_deadline.added_by})`
+                : ''}
+            </AppText>
           ) : null}
         </View>
 
         {countdown && !countdown.isExpired ? (
-          <View style={styles.countdownPill}>
-            <AppText style={styles.countdownText}>{countdown.label}</AppText>
+          <View
+            style={[
+              styles.countdownPill,
+              countdown.isUrgent && styles.countdownPillUrgent,
+            ]}
+          >
+            <AppText
+              style={[
+                styles.countdownText,
+                countdown.isUrgent && styles.countdownTextUrgent,
+              ]}
+            >
+              {countdown.label}
+            </AppText>
           </View>
         ) : null}
       </View>
 
-      {/* Action Buttons Row */}
+      {/* Row 4: Action Buttons */}
       {hasAnyAction ? (
         <View style={styles.actionsRow}>
           {item.actions.can_view ? (
@@ -150,7 +165,7 @@ export function RfqCard({
             >
               <AppIcon
                 name="open-outline"
-                size={15}
+                size={14}
                 rawColor={THEME.colors.textDark}
               />
               <AppText style={styles.viewBtnText}>View</AppText>
@@ -170,7 +185,7 @@ export function RfqCard({
             >
               <AppIcon
                 name="paper-plane-outline"
-                size={14}
+                size={13}
                 rawColor={THEME.colors.textInverse}
               />
               <AppText style={styles.primaryBtnText}>Apply</AppText>
@@ -190,7 +205,7 @@ export function RfqCard({
             >
               <AppIcon
                 name="create-outline"
-                size={15}
+                size={14}
                 rawColor={THEME.colors.textInverse}
               />
               <AppText style={styles.primaryBtnText}>Edit</AppText>
@@ -213,7 +228,7 @@ export function RfqCard({
             >
               <AppIcon
                 name="chatbubbles-outline"
-                size={15}
+                size={14}
                 rawColor={THEME.colors.textInverse}
               />
               <AppText style={styles.primaryBtnText}>Negotiate</AppText>
@@ -231,77 +246,78 @@ const styles = StyleSheet.create({
     borderRadius: THEME.radius.lg,
     borderWidth: 1,
     borderColor: THEME.colors.border,
-    padding: 14,
-    gap: 8,
+    borderLeftWidth: 3,
+    padding: 12,
+    gap: 6,
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
   identifierGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     flex: 1,
     gap: 6,
   },
   rfqNumberPill: {
     backgroundColor: THEME.colors.subtleBackground,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: THEME.radius.pill,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: THEME.radius.sm,
   },
   rfqNumberText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 11.5,
+    fontWeight: '600',
     color: THEME.colors.textDark,
+    fontVariant: ['tabular-nums'],
   },
   rfqTypeText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '500',
     color: THEME.colors.textMuted,
     flexShrink: 1,
   },
   statusColumn: {
     alignItems: 'flex-end',
-    gap: 3,
+    gap: 2,
   },
   statusBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: THEME.radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: THEME.radius.sm,
   },
   statusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   statusSubLabel: {
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '500',
     color: THEME.colors.textMuted,
   },
   title: {
-    fontSize: 14.5,
-    fontWeight: '700',
+    fontSize: 13.5,
+    fontWeight: '600',
     color: THEME.colors.textDark,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   metaRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
   dateColumn: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   dateText: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: THEME.colors.textSecondary,
-    lineHeight: 17,
+    fontVariant: ['tabular-nums'],
   },
   expiredDateText: {
     color: THEME.colors.error,
@@ -314,45 +330,49 @@ const styles = StyleSheet.create({
   },
   negoBadge: {
     backgroundColor: '#EEF2FF',
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: THEME.radius.sm,
+    borderRadius: THEME.radius.xs,
   },
   negoBadgeText: {
-    fontSize: 10.5,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '600',
     color: THEME.colors.secondary,
   },
   expiredBadge: {
     backgroundColor: THEME.colors.errorBg,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: THEME.radius.xs,
+  },
+  expiredBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: THEME.colors.error,
+  },
+  lateEntryText: {
+    fontSize: 11,
+    color: THEME.colors.warning,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
+  },
+  countdownPill: {
+    backgroundColor: THEME.colors.successBg,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: THEME.radius.sm,
   },
-  expiredBadgeText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: THEME.colors.error,
-  },
-  lateEntryRow: {
-    marginTop: 1,
-  },
-  lateEntryText: {
-    fontSize: 11.5,
-    color: THEME.colors.warning,
-    fontWeight: '600',
-  },
-  countdownPill: {
-    backgroundColor: THEME.colors.successBg,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: THEME.radius.pill,
-    alignSelf: 'flex-start',
+  countdownPillUrgent: {
+    backgroundColor: THEME.colors.warningBg,
   },
   countdownText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10.5,
+    fontWeight: '600',
     color: THEME.colors.success,
+    fontVariant: ['tabular-nums'],
+  },
+  countdownTextUrgent: {
+    color: '#B45309',
   },
   actionsRow: {
     flexDirection: 'row',
@@ -360,16 +380,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 4,
+    marginTop: 2,
   },
   actionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: THEME.radius.md,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: THEME.radius.sm,
   },
   viewBtn: {
     backgroundColor: THEME.colors.cardBackground,
@@ -377,7 +397,7 @@ const styles = StyleSheet.create({
     borderColor: THEME.colors.border,
   },
   viewBtnText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
     color: THEME.colors.textDark,
   },
@@ -391,7 +411,7 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.colors.warning,
   },
   primaryBtnText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
     color: THEME.colors.textInverse,
   },
