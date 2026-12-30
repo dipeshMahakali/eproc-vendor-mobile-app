@@ -354,7 +354,7 @@ export function ForgotPasswordScreen() {
                     <FormField
                       control={step1Form.control}
                       name="login"
-                      label="Email, Username, or Vendor Code"
+                      label="Email or Vendor Code"
                       placeholder="vendor@company.com or VENDOR001"
                       autoCapitalize="none"
                       autoCorrect={false}

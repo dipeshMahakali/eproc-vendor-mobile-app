@@ -34,6 +34,7 @@ export const DASHBOARD_TABS: TabBarItem[] = [
     key: 'rfqs',
     label: 'RFQs',
     icon: 'request-quote',
+    href: '/(app)/rfqs' as Href,
   },
   {
     key: 'tenders',

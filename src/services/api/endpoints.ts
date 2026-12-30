@@ -20,6 +20,7 @@ export const endpoints = {
     dashboard: '/vendor/dashboard',
     dashboardMetrics: '/vendor/dashboard/metrics',
     dashboardCharts: '/vendor/dashboard/charts',
+    rfqs: '/vendor/rfqs',
     profile: '/vendor/profile',
     initiatePayment: '/vendor/profile/initiate-payment',
     profileLookups: '/vendor/profile/lookups',

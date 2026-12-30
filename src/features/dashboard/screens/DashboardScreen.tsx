@@ -98,6 +98,11 @@ export function DashboardScreen() {
       return;
     }
 
+    if (tab !== 'home') {
+      router.replace(tabConfig.href);
+      return;
+    }
+
     setActiveTab(tab);
   };
 

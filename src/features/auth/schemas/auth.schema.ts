@@ -109,7 +109,7 @@ export const forgotPasswordStep1Schema = z.object({
   login: z
     .string()
     .trim()
-    .min(1, 'Email, username, or vendor code is required.'),
+    .min(1, 'Email or vendor code is required.'),
   vendor_code: z.string().trim(),
   new_email: z.string().trim(),
 });
@@ -132,7 +132,7 @@ export const resetSessionSchema = z.object({
   login: z
     .string()
     .trim()
-    .min(1, 'Email, username, or vendor code is required.'),
+    .min(1, 'Email or vendor code is required.'),
   password: z
     .string()
     .min(1, 'Current password is required.'),
