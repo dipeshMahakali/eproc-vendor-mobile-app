@@ -1,7 +1,7 @@
-import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon, AppText } from '@/components/ui';
+import { useLiveTimeLeft } from '@/utils/helpers';
 
 import { THEME } from '../theme';
 import type { ClosingSoonItem } from '../types/dashboard.types';
@@ -37,6 +37,10 @@ function formatClosingDateTime(iso: string): string {
 
 export function Banner({ item, extraCount = 0, onPressReview }: BannerProps) {
   const closingStr = formatClosingDateTime(item.deadline_at);
+  const liveLeft = useLiveTimeLeft(item.deadline_at, {
+    granularity: 'second',
+  });
+  const badgeLabel = liveLeft?.text ?? formatHoursLeft(item.hours_left);
 
   return (
     <View style={styles.container}>
@@ -49,9 +53,7 @@ export function Banner({ item, extraCount = 0, onPressReview }: BannerProps) {
         </View>
 
         <View style={styles.badge}>
-          <AppText style={styles.badgeText}>
-            {formatHoursLeft(item.hours_left)}
-          </AppText>
+          <AppText style={styles.badgeText}>{badgeLabel}</AppText>
         </View>
       </View>
 

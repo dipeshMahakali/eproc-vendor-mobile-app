@@ -147,24 +147,33 @@ export function RfqListScreen() {
   };
 
   const handleViewRfq = (item: RfqItem) => {
-    setToast({
-      message: `Viewing RFQ #${item.collective_rfq_number}`,
-      type: 'info',
-    });
+    router.push({
+      pathname: '/(app)/rfq-detail' as Href,
+      params: {
+        rfqNumber: item.collective_rfq_number,
+        mode: 'view',
+      },
+    } as never);
   };
 
   const handleApplyRfq = (item: RfqItem) => {
-    setToast({
-      message: `Opening Apply for RFQ #${item.collective_rfq_number}`,
-      type: 'info',
-    });
+    router.push({
+      pathname: '/(app)/rfq-detail' as Href,
+      params: {
+        rfqNumber: item.collective_rfq_number,
+        mode: 'apply',
+      },
+    } as never);
   };
 
-  const handleEditRfq = (item: RfqItem, submissionId: number) => {
-    setToast({
-      message: `Editing submission #${submissionId} for RFQ #${item.collective_rfq_number}`,
-      type: 'info',
-    });
+  const handleEditRfq = (item: RfqItem, _submissionId: number) => {
+    router.push({
+      pathname: '/(app)/rfq-detail' as Href,
+      params: {
+        rfqNumber: item.collective_rfq_number,
+        mode: 'edit',
+      },
+    } as never);
   };
 
   const handleNegotiateRfq = (item: RfqItem, requisitionerId: number) => {

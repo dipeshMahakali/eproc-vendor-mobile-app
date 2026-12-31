@@ -201,8 +201,12 @@ export function DashboardScreen() {
                   showPendingActivationBlock();
                   return;
                 }
+                if (item.type === 'RFQ') {
+                  handleTabSelect('rfqs');
+                  return;
+                }
                 setToast({
-                  message: `Opening ${item.type} ${item.ref_number}`,
+                  message: `${item.type} module is coming soon (${item.ref_number}).`,
                   type: 'info',
                 });
               }}

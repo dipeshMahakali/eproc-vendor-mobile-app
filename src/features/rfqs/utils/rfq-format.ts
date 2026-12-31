@@ -1,4 +1,5 @@
 import { THEME } from '@/features/dashboard/theme';
+import { getLiveTimeLeft } from '@/utils/helpers';
 
 import type {
   RfqFilterTab,
@@ -74,36 +75,17 @@ export function getDeadlineCountdown(
   lateEntryDeadline: RfqLateEntryDeadline | null,
   nowMs: number = Date.now()
 ): DeadlineCountdown | null {
-  const candidates: number[] = [];
+  const res = getLiveTimeLeft(
+    [quotationDeadline?.date, lateEntryDeadline?.date],
+    nowMs,
+    { showSeconds: false }
+  );
 
-  if (quotationDeadline?.date) {
-    const parsed = Date.parse(quotationDeadline.date);
-    if (!Number.isNaN(parsed)) candidates.push(parsed);
-  }
-  if (lateEntryDeadline?.date) {
-    const parsed = Date.parse(lateEntryDeadline.date);
-    if (!Number.isNaN(parsed)) candidates.push(parsed);
-  }
+  if (!res) return null;
 
-  if (candidates.length === 0) {
-    return null;
-  }
-
-  const effectiveMs = Math.max(...candidates);
-  const diffMs = effectiveMs - nowMs;
-
-  if (diffMs <= 0) {
-    return { label: 'Deadline Passed', isExpired: true, isUrgent: false };
-  }
-
-  const totalMinutes = Math.floor(diffMs / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  const isUrgent = hours < 24;
-
-  if (hours === 0) {
-    return { label: `${Math.max(1, minutes)}m left`, isExpired: false, isUrgent };
-  }
-
-  return { label: `${hours}h ${minutes}m left`, isExpired: false, isUrgent };
+  return {
+    label: res.isExpired ? 'Deadline Passed' : res.text,
+    isExpired: res.isExpired,
+    isUrgent: res.isUrgent,
+  };
 }

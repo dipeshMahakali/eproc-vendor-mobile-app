@@ -1,8 +1,9 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { rfqApi } from '../api/rfq.api';
 import type {
+  RfqDetailsMode,
   RfqFilterTab,
   RfqItem,
   RfqSortBy,
@@ -29,7 +30,26 @@ export const rfqQueryKeys = {
       options.sortDir,
       options.perPage ?? 5,
     ] as const,
+  details: (collectiveRfqNumber: string, mode: RfqDetailsMode) =>
+    ['vendor-rfqs', 'details', collectiveRfqNumber, mode] as const,
 };
+
+export function useRfqDetails(
+  collectiveRfqNumber: string,
+  mode: RfqDetailsMode = 'view',
+  enabled = true
+) {
+  return useQuery({
+    queryKey: rfqQueryKeys.details(collectiveRfqNumber, mode),
+    queryFn: () =>
+      rfqApi.details({
+        collective_rfq_number: collectiveRfqNumber,
+        mode,
+      }),
+    enabled: enabled && collectiveRfqNumber.trim().length > 0,
+    staleTime: 15 * 1000,
+  });
+}
 
 export function useVendorRfqs(options: UseVendorRfqsOptions) {
   const perPage = options.perPage ?? 5;

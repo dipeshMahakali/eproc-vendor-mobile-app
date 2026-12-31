@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon, AppText } from '@/components/ui';
 import { THEME } from '@/features/dashboard/theme';
+import { useLiveTimeLeft } from '@/utils/helpers';
 
 import type { RfqItem } from '../types/rfq.types';
 import {
@@ -18,6 +19,38 @@ export interface RfqCardProps {
   onEdit: (item: RfqItem, submissionId: number) => void;
   onNegotiate: (item: RfqItem, requisitionerId: number) => void;
 }
+
+const RfqCardCountdown = React.memo(function RfqCardCountdown({
+  quotationDate,
+  lateEntryDate,
+}: {
+  quotationDate: string | null | undefined;
+  lateEntryDate: string | null | undefined;
+}) {
+  const liveLeft = useLiveTimeLeft([quotationDate, lateEntryDate], {
+    granularity: 'minute',
+  });
+
+  if (!liveLeft || liveLeft.isExpired) return null;
+
+  return (
+    <View
+      style={[
+        styles.countdownPill,
+        liveLeft.isUrgent && styles.countdownPillUrgent,
+      ]}
+    >
+      <AppText
+        style={[
+          styles.countdownText,
+          liveLeft.isUrgent && styles.countdownTextUrgent,
+        ]}
+      >
+        {liveLeft.text}
+      </AppText>
+    </View>
+  );
+});
 
 export function RfqCard({
   item,
@@ -130,23 +163,10 @@ export function RfqCard({
           ) : null}
         </View>
 
-        {countdown && !countdown.isExpired ? (
-          <View
-            style={[
-              styles.countdownPill,
-              countdown.isUrgent && styles.countdownPillUrgent,
-            ]}
-          >
-            <AppText
-              style={[
-                styles.countdownText,
-                countdown.isUrgent && styles.countdownTextUrgent,
-              ]}
-            >
-              {countdown.label}
-            </AppText>
-          </View>
-        ) : null}
+        <RfqCardCountdown
+          quotationDate={item.quotation_deadline?.date}
+          lateEntryDate={item.late_entry_deadline?.date}
+        />
       </View>
 
       {/* Row 4: Action Buttons */}

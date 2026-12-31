@@ -2,7 +2,12 @@ import type { ApiResponse } from '@/services/api/api.types';
 import { apiClient } from '@/services/api/client';
 import { endpoints } from '@/services/api/endpoints';
 
-import type { RfqListParams, RfqListPayload } from '../types/rfq.types';
+import type {
+  RfqDetailsPayload,
+  RfqDetailsRequest,
+  RfqListParams,
+  RfqListPayload,
+} from '../types/rfq.types';
 
 export const rfqApi = {
   async list(params: RfqListParams = {}): Promise<RfqListPayload> {
@@ -20,6 +25,17 @@ export const rfqApi = {
     const response = await apiClient.get<ApiResponse<RfqListPayload>>(
       endpoints.vendor.rfqs,
       { params: cleanParams }
+    );
+    return response.data.data;
+  },
+
+  async details(params: RfqDetailsRequest): Promise<RfqDetailsPayload> {
+    const response = await apiClient.post<ApiResponse<RfqDetailsPayload>>(
+      endpoints.vendor.rfqDetails,
+      {
+        collective_rfq_number: params.collective_rfq_number,
+        mode: params.mode ?? 'view',
+      }
     );
     return response.data.data;
   },
